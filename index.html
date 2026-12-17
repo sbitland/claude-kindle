@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Claude for Kindle - Free AI Chat for E-Readers</title>
+  <style type="text/css">
+    /* Simple, high-contrast styles for e-ink and old browsers */
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #e9e9e6;
+      color: #111111;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 18px;
+      line-height: 1.45;
+    }
+    body {
+      -webkit-text-size-adjust: 100%;
+    }
+    a {
+      color: #111111;
+    }
+    .page {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 14px 14px 24px 14px;
+    }
+    .topbar {
+      border-bottom: 2px solid #111111;
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+    }
+    .brand {
+      font-size: 28px;
+      font-weight: bold;
+      margin: 0;
+      line-height: 1.1;
+    }
+    .brand-small {
+      font-size: 16px;
+      font-weight: normal;
+      margin-top: 4px;
+      color: #333333;
+    }
+    .nav {
+      margin-top: 8px;
+      font-size: 15px;
+      font-family: Arial, Helvetica, sans-serif;
+    }
+    .nav a {
+      margin-right: 14px;
+    }
+    h1 {
+      font-size: 30px;
+      line-height: 1.2;
+      margin: 10px 0 10px 0;
+    }
+    h2 {
+      font-size: 20px;
+      margin: 18px 0 8px 0;
+    }
+    p {
+      margin: 0 0 12px 0;
+    }
+    .lead {
+      font-size: 20px;
+      color: #222222;
+    }
+    .note-box {
+      border: 1px solid #666666;
+      background: #f4f4f1;
+      padding: 10px 12px;
+      margin: 12px 0;
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 15px;
+    }
+    .note-box strong {
+      font-size: 16px;
+    }
+    .url-box {
+      border: 2px solid #111111;
+      background: #ffffff;
+      padding: 10px 12px;
+      margin: 12px 0 16px 0;
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 16px;
+      text-align: center;
+      word-wrap: break-word;
+    }
+    .url-box .url {
+      display: block;
+      font-size: 24px;
+      font-weight: bold;
+      margin-top: 4px;
+      letter-spacing: 0.5px;
+    }
+
+    /* Chat area */
+    .chat-panel {
+      border: 2px solid #111111;
+      background: #f7f7f4;
+      padding: 10px;
+      margin: 14px 0;
+    }
+    .chat-top {
+      border-bottom: 1px solid #888888;
+      padding-bottom: 8px;
+      margin-bottom: 8px;
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 14px;
+    }
+    .chat-top-title {
+      font-size: 18px;
+      font-weight: bold;
+      color: #111111;
+      margin-bottom: 6px;
+      font-family: Georgia, "Times New Roman", serif;
+    }
+    .controls {
+      margin-top: 6px;
+    }
+    .btn {
+      display: inline-block;
+      padding: 8px 12px;
+      margin: 2px 4px 2px 0;
+      border: 1px solid #444444;
+      background: #e3e3df;
+      color: #111111;
+      font-size: 15px;
+      font-family: Arial, Helvetica, sans-serif;
+      cursor: pointer;
+      text-decoration: none;
+      line-height: 1.2;
+    }
+    .btn:hover {
+      background: #d6d6d2;
+    }
+    .btn:active {
+      background: #cfcfca;
+    }
+    .btn-primary {
+      background: #1f1f1f;
+      color: #ffffff;
+      border-color: #111111;
+      font-weight: bold;
+    }
+    .btn-primary:hover {
+      background: #333333;
+    }
+    .btn-small {
+      padding: 6px 10px;
+      font-size: 14px;
+    }
+    .status-line {
+      margin-top: 8px;
+      font-size: 14px;
+      color: #333333;
+      min-height: 18px;
+    }
+    .status-error {
+      color: #7a1f1f;
+      font-weight: bold;
+    }
+
+    /* Messages */
+    #chat-log {
+      background: #ffffff;
+      border: 1px solid #999999;
+      padding: 10px;
+      min-height: 220px;
+    }
+    .msg {
+      margin: 0 0 14px 0;
+      padding: 0 0 10px 0;
+      border-bottom: 1px solid #d8d8d3;
+    }
+    .msg-last {
+      border-bottom: 0;
+      margin-bottom: 0;
+      padding-bottom: 0;
+    }
+    .msg-role {
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 13px;
+      font-weight: bold;
+      color: #444444;
+      margin-bottom: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .msg-user .msg-role {
+      color: #1a1a1a;
+    }
+    .msg-assistant .msg-role {
+      color: #333333;
+    }
+    .msg-text {
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      font-size: 1em;
+    }
+    .msg-user .msg-text {
+      color: #111111;
+    }
+    .msg-assistant .msg-text {
+      color: #111111;
+    }
+    .thinking {
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 15px;
+      color: #444444;
+      font-style: italic;
+      padding: 6px 0;
+    }
+
+    /* Input */
+    .input-area {
+      margin-top: 10px;
+      border-top: 1px solid #888888;
+      padding-top: 10px;
+    }
+    .input-label {
+      display: block;
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 14px;
+      font-weight: bold;
+      margin-bottom: 4px;
+    }
+    #user-input {
+      width: 100%;
+      height: 110px;
+      border: 1px solid #666666;
+      padding: 8px;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 18px;
+      line-height: 1.4;
+      color: #111111;
+      background: #ffffff;
+      -webkit-box-sizing: border-box;
+      -moz-box-sizing: border-box;
+      box-sizing: border-box;
+      resize: vertical;
+    }
+    .input-actions {
+      margin-top: 8px;
+    }
+    .input-help {
+      margin-top: 8px;
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 13px;
+      color: #444444;
+    }
+
+    /* Page nav (for e-ink) */
+    .page-nav {
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid #bbbbbb;
+      text-align: center;
+      font-family: Arial, Helvetica, sans-serif;
+    }
+    .page-nav .btn {
+      min-width: 90px;
+      margin: 2px 4px;
+    }
+    .page-nav-info {
+      display: inline-block;
+      font-size: 13px;
+      color: #555555;
+      margin: 0 6px;
+      vertical-align: middle;
+    }
+
+    /* Info sections */
+    .section {
+      margin-top: 18px;
+      padding-top: 6px;
+    }
+    .steps {
+      margin: 8px 0 0 20px;
+      padding: 0;
+    }
+    .steps li {
+      margin-bottom: 8px;
+    }
+    .small {
+      font-size: 14px;
+      color: #444444;
+      font-family: Arial, Helvetica, sans-serif;
+    }
+    .footer {
+      margin-top: 24px;
+      padding-top: 10px;
+      border-top: 1px solid #888888;
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 13px;
+      color: #444444;
+    }
+    .footer p {
+      margin-bottom: 8px;
+    }
+    hr.soft {
+      border: 0;
+      border-top: 1px solid #bbbbbb;
+      margin: 14px 0;
+    }
+
+    /* Text size classes applied to body */
+    body.size-small { font-size: 16px; }
+    body.size-small #user-input { font-size: 16px; }
+    body.size-medium { font-size: 18px; }
+    body.size-medium #user-input { font-size: 18px; }
+    body.size-large { font-size: 22px; }
+    body.size-large #user-input { font-size: 22px; }
+    body.size-xlarge { font-size: 26px; }
+    body.size-xlarge #user-input { font-size: 26px; }
+
+    @media (max-width: 600px) {
+      .page { padding: 10px; }
+      h1 { font-size: 26px; }
+      .brand { font-size: 24px; }
+      .url-box .url { font-size: 20px; }
+      .btn { padding: 8px 10px; }
+    }
+  </style>
+</head>
+<body class="size-medium">
+  <div class="page">
+    <div class="topbar">
+      <p class="brand">Claude for Kindle</p>
+      <p class="brand-small">Free AI chat for e-readers and old browsers</p>
+      <div class="nav">
+        <a href="#chat">Chat</a>
+        <a href="#how">How to use</a>
+        <a href="#tips">Tips</a>
+        <a href="#about">About</a>
+      </div>
+    </div>
+
+    <h1>AI chat for your Kindle's browser</h1>
+    <p class="lead">Ask a question, look up a word, get help with a letter, or summarize a chapter. This page is built for e-ink: big text, high contrast, simple controls, and page buttons instead of scrolling.</p>
+    <p>Free to use. No app. No account. Works on older browsers.</p>
+
+    <div class="url-box">
+      On your e-reader, open the browser and go to
+      <span class="url" id="site-url">this page</span>
+    </div>
+
+    <div class="note-box">
+      <strong>Made for e-ink.</strong> Use the <strong>Prev</strong> and <strong>Next</strong> buttons to move a screen at a time. Use <strong>A-</strong> and <strong>A+</strong> to change text size.
+    </div>
+
+    <div class="chat-panel" id="chat">
+      <div class="chat-top">
+        <div class="chat-top-title">Chat</div>
+        <div class="controls">
+          <span style="font-family: Arial, Helvetica, sans-serif; font-size: 14px;">Text size:</span>
+          <button type="button" class="btn btn-small" onclick="changeTextSize(-1)">A-</button>
+          <button type="button" class="btn btn-small" onclick="changeTextSize(0)">A</button>
+          <button type="button" class="btn btn-small" onclick="changeTextSize(1)">A+</button>
+          <button type="button" class="btn btn-small" onclick="newChat()">New chat</button>
+          <button type="button" class="btn btn-small" onclick="clearSavedChat()">Clear saved</button>
+        </div>
+        <div id="status-line" class="status-line">Ready.</div>
+      </div>
+
+      <div id="chat-log" aria-live="polite">
+        <div class="msg msg-assistant msg-last">
+          <div class="msg-role">Claude</div>
+          <div class="msg-text">Hello. I can help you look something up, explain a word, summarize text, or draft a message. What would you like to know?</div>
+        </div>
+      </div>
+
+      <div class="page-nav">
+        <button type="button" class="btn" onclick="pageUp()">&#9664; Prev</button>
+        <span class="page-nav-info">Page buttons</span>
+        <button type="button" class="btn" onclick="pageDown()">Next &#9654;</button>
+      </div>
+
+      <div class="input-area">
+        <label class="input-label" for="user-input">Your message:</label>
+        <textarea id="user-input" rows="4" cols="40">What does "perfidious" mean in a simple sentence?</textarea>
+        <div class="input-actions">
+          <button type="button" class="btn btn-primary" id="send-btn" onclick="sendMessage()">Send</button>
+          <button type="button" class="btn" onclick="clearInput()">Clear</button>
+        </div>
+        <div class="input-help">Tip: Keep questions short for faster answers. Press Send to ask.</div>
+      </div>
+    </div>
+
+    <div class="section" id="how">
+      <h2>How to use it on a Kindle</h2>
+      <ol class="steps">
+        <li><strong>Open the browser.</strong> On Kindle, tap the menu and choose <strong>Web Browser</strong> (or Experimental Browser on older models).</li>
+        <li><strong>Go to this page.</strong> Type the address shown above. The chat is ready to use.</li>
+        <li><strong>Bookmark it.</strong> Add a bookmark so you can open it with one tap while reading.</li>
+      </ol>
+      <p class="small">Also works on Kobo, Nook, PocketBook, Onyx Boox, and other e-readers with a web browser.</p>
+    </div>
+
+    <div class="section" id="tips">
+      <h2>Things to ask while you read</h2>
+      <p><button type="button" class="btn btn-small" onclick="setSuggestion('What does &quot;perfidious&quot; mean in this sentence?')">Use this</button> What does "perfidious" mean in this sentence?</p>
+      <p><button type="button" class="btn btn-small" onclick="setSuggestion('Who was the Duke of Wellington? Answer in two short lines.')">Use this</button> Who was the Duke of Wellington, in two lines?</p>
+      <p><button type="button" class="btn btn-small" onclick="setSuggestion('Summarize chapter 12 for me. Do not include spoilers past chapter 12.')">Use this</button> Recap chapter 12 for me. No spoilers past it.</p>
+      <p><button type="button" class="btn btn-small" onclick="setSuggestion('Help me write a short, polite reply to my landlord saying I will be late with rent this month.')">Use this</button> Help me write a short reply to my landlord.</p>
+    </div>
+
+    <div class="section" id="about">
+      <h2>Made for e-ink screens</h2>
+      <p><strong>Text you can resize.</strong> Four sizes, from small to very large.</p>
+      <p><strong>Pages, not scrolling.</strong> Prev and Next buttons move a screen at a time, which works better on e-ink.</p>
+      <p><strong>Simple and high contrast.</strong> Plain colors, no animations, no heavy scripts.</p>
+      <p><strong>Your chats can stay on this device.</strong> If your browser supports local storage, the conversation is saved on your device. No account.</p>
+      <p><strong>Works on old browsers.</strong> Uses plain HTML and basic JavaScript for wide compatibility.</p>
+    </div>
+
+    <div class="footer">
+      <p><strong>Privacy note:</strong> Messages you send are sent to a free AI service to generate a reply. Do not share passwords or private personal information.</p>
+      <p><strong>About:</strong> "Claude for Kindle" is a simple, e-reader-friendly chat page. It is not affiliated with, endorsed by, or connected to Anthropic. Powered by a free AI API.</p>
+      <p id="footer-url"></p>
+    </div>
+  </div>
+
+  <script type="text/javascript">
+    // Claude for Kindle - plain JavaScript for old browser compatibility
+    var messages = [];
+    var isSending = false;
+    var textSizeLevel = 1; // 0=small,1=medium,2=large,3=xlarge
+    var textSizeClasses = ['size-small', 'size-medium', 'size-large', 'size-xlarge'];
+    var storageKey = 'claude_kindle_chat_v1';
+    var sizeKey = 'claude_kindle_size_v1';
+    var maxMessagesToSend = 12;
+    var maxStoredMessages = 20;
+
+    function $(id) {
+      return document.getElementById(id);
+    }
+
+    function setStatus(text, isError) {
+      var el = $('status-line');
+      if (!el) { return; }
+      el.className = isError ? 'status-line status-error' : 'status-line';
+      el.innerHTML = '';
+      el.appendChild(document.createTextNode(text));
+    }
+
+    function escapeText(text) {
+      return String(text);
+    }
+
+    function getApiUrl() {
+      return 'https://text.pollinations.ai/';
+    }
+
+    function getSystemPrompt() {
+      return 'You are a helpful, clear, and friendly assistant. ' +
+        'The user may be reading on an e-reader with a small screen. ' +
+        'Give concise, easy-to-read answers. ' +
+        'Use short paragraphs. ' +
+        'When useful, use plain numbered steps or short bullet points. ' +
+        'If the user asks for a summary, avoid spoilers unless they ask for them. ' +
+        'If you are unsure, say so plainly.';
+    }
+
+    function scrollToBottom() {
+      // On e-ink, big jumps can be annoying, but after sending it's helpful.
+      // Use a simple anchor-like scroll.
+      var log = $('chat-log');
+      if (log && log.scrollIntoView) {
+        try { log.scrollIntoView(false); } catch (e) {}
+      }
+    }
+
+    function renderMessages() {
+      var log = $('chat-log');
+      if (!log) { return; }
+      // Clear
+      while (log.firstChild) {
+        log.removeChild(log.firstChild);
+      }
+
+      if (messages.length === 0) {
+        messages.push({
+          role: 'assistant',
+          content: 'Hello. I can help you look something up, explain a word, summarize text, or draft a message. What would you like to know?'
+        });
+      }
+
+      for (var i = 0; i < messages.length; i++) {
+        var m = messages[i];
+        var wrap = document.createElement('div');
+        var roleClass = (m.role === 'user') ? 'msg-user' : 'msg-assistant';
+        var lastClass = (i === messages.length - 1) ? ' msg-last' : '';
+        wrap.className = 'msg ' + roleClass + lastClass;
+
+        var role = document.createElement('div');
+        role.className = 'msg-role';
+        role.appendChild(document.createTextNode(m.role === 'user' ? 'You' : 'Claude'));
+
+        var text = document.createElement('div');
+        text.className = 'msg-text';
+        text.appendChild(document.createTextNode(m.content));
+
+        wrap.appendChild(role);
+        wrap.appendChild(text);
+        log.appendChild(wrap);
+      }
+    }
+
+    function showThinking(show) {
+      var log = $('chat-log');
+      if (!log) { return; }
+      var existing = $('thinking-indicator');
+      if (existing && existing.parentNode) {
+        existing.parentNode.removeChild(existing);
+      }
+      if (show) {
+        var div = document.createElement('div');
+        div.id = 'thinking-indicator';
+        div.className = 'thinking';
+        div.appendChild(document.createTextNode('Thinking...'));
+        log.appendChild(div);
+      }
+    }
+
+    function saveChat() {
+      try {
+        if (!window.localStorage) { return; }
+        var toSave = messages.slice(messages.length - maxStoredMessages);
+        window.localStorage.setItem(storageKey, JSON.stringify(toSave));
+      } catch (e) {
+        // Ignore storage errors (private mode, old browsers, quota)
+      }
+    }
+
+    function loadChat() {
+      try {
+        if (!window.localStorage) { return; }
+        var raw = window.localStorage.getItem(storageKey);
+        if (!raw) { return; }
+        var parsed = JSON.parse(raw);
+        if (parsed && parsed.length && parsed.length > 0) {
+          // Basic validation
+          var clean = [];
+          for (var i = 0; i < parsed.length; i++) {
+            var item = parsed[i];
+            if (item && (item.role === 'user' || item.role === 'assistant') && typeof item.content === 'string') {
+              clean.push({ role: item.role, content: item.content });
+            }
+          }
+          if (clean.length > 0) {
+            messages = clean;
+          }
+        }
+      } catch (e) {
+        // Ignore parse/storage errors
+      }
+    }
+
+    function saveSize() {
+      try {
+        if (!window.localStorage) { return; }
+        window.localStorage.setItem(sizeKey, String(textSizeLevel));
+      } catch (e) {}
+    }
+
+    function loadSize() {
+      try {
+        if (!window.localStorage) { return; }
+        var raw = window.localStorage.getItem(sizeKey);
+        if (raw === '0' || raw === '1' || raw === '2' || raw === '3') {
+          textSizeLevel = parseInt(raw, 10);
+        }
+      } catch (e) {}
+    }
+
+    function applyTextSize() {
+      var body = document.body;
+      if (!body) { return; }
+      body.className = textSizeClasses[textSizeLevel] || 'size-medium';
+    }
+
+    function changeTextSize(direction) {
+      if (direction === 0) {
+        textSizeLevel = 1;
+      } else {
+        textSizeLevel = textSizeLevel + direction;
+        if (textSizeLevel < 0) { textSizeLevel = 0; }
+        if (textSizeLevel > 3) { textSizeLevel = 3; }
+      }
+      applyTextSize();
+      saveSize();
+      setStatus('Text size changed.', false);
+    }
+
+    function clearInput() {
+      var input = $('user-input');
+      if (input) {
+        input.value = '';
+        if (input.focus) { input.focus(); }
+      }
+    }
+
+    function setSuggestion(text) {
+      var input = $('user-input');
+      if (input) {
+        input.value = text;
+        if (input.focus) { input.focus(); }
+      }
+      setStatus('Suggestion added. Press Send when ready.', false);
+      // Move view to input area
+      var el = $('user-input');
+      if (el && el.scrollIntoView) {
+        try { el.scrollIntoView(true); } catch (e) {}
+      }
+    }
+
+    function newChat() {
+      if (isSending) { return; }
+      messages = [{
+        role: 'assistant',
+        content: 'Hello. I can help you look something up, explain a word, summarize text, or draft a message. What would you like to know?'
+      }];
+      renderMessages();
+      saveChat();
+      setStatus('Started a new chat.', false);
+      var input = $('user-input');
+      if (input && input.focus) { input.focus(); }
+    }
+
+    function clearSavedChat() {
+      try {
+        if (window.localStorage) {
+          window.localStorage.removeItem(storageKey);
+        }
+      } catch (e) {}
+      setStatus('Saved chat cleared on this device.', false);
+    }
+
+    function getTrimmedValue(el) {
+      if (!el) { return ''; }
+      var v = el.value || '';
+      // Simple trim for old browsers
+      v = v.replace(/^\s+|\s+$/g, '');
+      return v;
+    }
+
+    function buildPayload() {
+      var payloadMessages = [];
+      payloadMessages.push({ role: 'system', content: getSystemPrompt() });
+
+      // Send only the most recent messages to keep requests small
+      var start = 0;
+      if (messages.length > maxMessagesToSend) {
+        start = messages.length - maxMessagesToSend;
+      }
+      for (var i = start; i < messages.length; i++) {
+        var m = messages[i];
+        if (m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string') {
+          payloadMessages.push({ role: m.role, content: m.content });
+        }
+      }
+      return {
+        model: 'openai',
+        messages: payloadMessages
+      };
+    }
+
+    function setSendingState(sending) {
+      isSending = sending;
+      var btn = $('send-btn');
+      if (btn) {
+        btn.disabled = sending ? true : false;
+        btn.value = sending ? 'Sending...' : 'Send';
+        // For <button> elements
+        while (btn.firstChild) { btn.removeChild(btn.firstChild); }
+        btn.appendChild(document.createTextNode(sending ? 'Sending...' : 'Send'));
+      }
+    }
+
+    function extractErrorMessage(responseText, status) {
+      if (!responseText) {
+        return 'No response from the server (status ' + status + ').';
+      }
+      // Try to parse JSON error
+      try {
+        var obj = JSON.parse(responseText);
+        if (obj) {
+          if (obj.error && obj.error.message) { return String(obj.error.message); }
+          if (obj.error && typeof obj.error === 'string') { return obj.error; }
+          if (obj.message) { return String(obj.message); }
+        }
+      } catch (e) {
+        // Not JSON, use raw text
+      }
+      // Trim long HTML/error pages
+      var text = String(responseText);
+      text = text.replace(/<[^>]*>/g, ' ');
+      text = text.replace(/\s+/g, ' ');
+      text = text.replace(/^\s+|\s+$/g, '');
+      if (text.length > 220) {
+        text = text.substring(0, 220) + '...';
+      }
+      return text || ('Request failed (status ' + status + ').');
+    }
+
+    function sendMessage() {
+      if (isSending) { return; }
+
+      var input = $('user-input');
+      var text = getTrimmedValue(input);
+      if (!text) {
+        setStatus('Please type a message first.', true);
+        if (input && input.focus) { input.focus(); }
+        return;
+      }
+
+      // Add user message
+      messages.push({ role: 'user', content: text });
+      renderMessages();
+      saveChat();
+      clearInput();
+      setSendingState(true);
+      setStatus('Sending your message...', false);
+      showThinking(true);
+      scrollToBottom();
+
+      var payload = buildPayload();
+      var body = '';
+      try {
+        body = JSON.stringify(payload);
+      } catch (e) {
+        showThinking(false);
+        setSendingState(false);
+        setStatus('Sorry, this browser cannot send messages (JSON not supported).', true);
+        return;
+      }
+
+      var xhr = null;
+      try {
+        xhr = new XMLHttpRequest();
+      } catch (e1) {
+        try { xhr = new ActiveXObject('MSXML2.XMLHTTP'); } catch (e2) {
+          try { xhr = new ActiveXObject('Microsoft.XMLHTTP'); } catch (e3) { xhr = null; }
+        }
+      }
+
+      if (!xhr) {
+        showThinking(false);
+        setSendingState(false);
+        setStatus('Sorry, this browser does not support web requests.', true);
+        return;
+      }
+
+      var done = false;
+      var timeoutId = null;
+
+      function finishWithError(msg) {
+        if (done) { return; }
+        done = true;
+        if (timeoutId) { try { clearTimeout(timeoutId); } catch (e) {} }
+        showThinking(false);
+        setSendingState(false);
+        setStatus(msg, true);
+        // Remove the last user message? No - keep it so they can retry by resending manually.
+        // Add a small assistant note
+        messages.push({ role: 'assistant', content: 'Sorry, I could not get a reply. ' + msg + ' Please try again.' });
+        renderMessages();
+        saveChat();
+      }
+
+      function finishWithSuccess(replyText) {
+        if (done) { return; }
+        done = true;
+        if (timeoutId) { try { clearTimeout(timeoutId); } catch (e) {} }
+        showThinking(false);
+        setSendingState(false);
+        var cleaned = String(replyText || '');
+        // Normalize line endings
+        cleaned = cleaned.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+        // Trim
+        cleaned = cleaned.replace(/^\s+|\s+$/g, '');
+        if (!cleaned) {
+          cleaned = 'Sorry, I received an empty reply. Please try again.';
+        }
+        messages.push({ role: 'assistant', content: cleaned });
+        renderMessages();
+        saveChat();
+        setStatus('Reply received.', false);
+        scrollToBottom();
+      }
+
+      try {
+        xhr.onreadystatechange = function () {
+          if (!xhr || xhr.readyState !== 4) { return; }
+          var status = 0;
+          try { status = xhr.status; } catch (eStatus) { status = 0; }
+          var responseText = '';
+          try { responseText = xhr.responseText; } catch (eText) { responseText = ''; }
+
+          if (status >= 200 && status < 300) {
+            // Pollinations returns plain text for simple responses, or JSON in some cases.
+            // If it looks like JSON with choices, try to parse it.
+            var trimmed = responseText.replace(/^\s+|\s+$/g, '');
+            if (trimmed.charAt(0) === '{' || trimmed.charAt(0) === '[') {
+              try {
+                var obj = JSON.parse(trimmed);
+                // OpenAI-style response
+                if (obj && obj.choices && obj.choices[0] && obj.choices[0].message && typeof obj.choices[0].message.content === 'string') {
+                  finishWithSuccess(obj.choices[0].message.content);
+                  return;
+                }
+                // Simple {error:...}
+                if (obj && obj.error) {
+                  finishWithError(extractErrorMessage(trimmed, status));
+                  return;
+                }
+                // Plain JSON string/other
+                if (typeof obj === 'string') {
+                  finishWithSuccess(obj);
+                  return;
+                }
+              } catch (eParse) {
+                // Fall through to plain text
+              }
+            }
+            finishWithSuccess(responseText);
+          } else {
+            // Handle common rate limit/network errors nicely
+            var errMsg = extractErrorMessage(responseText, status);
+            if (status === 429) {
+              errMsg = 'The free service is busy right now (rate limit). Please wait a moment and try again.';
+            } else if (status === 0) {
+              errMsg = 'Network error. Please check your connection and try again.';
+            }
+            finishWithError(errMsg);
+          }
+        };
+
+        xhr.open('POST', getApiUrl(), true);
+        try {
+          xhr.setRequestHeader('Content-Type', 'application/json');
+        } catch (eHeader) {
+          // Some very old browsers may throw; continue anyway
+        }
+
+        // Manual timeout for older browsers
+        timeoutId = setTimeout(function () {
+          if (done) { return; }
+          try { xhr.abort(); } catch (eAbort) {}
+          finishWithError('The request took too long. Please try again.');
+        }, 60000);
+
+        xhr.send(body);
+      } catch (eSend) {
+        finishWithError('Could not send the request.');
+      }
+    }
+
+    function pageDown() {
+      var amount = getPageAmount();
+      try {
+        if (window.scrollBy) {
+          window.scrollBy(0, amount);
+        } else {
+          window.scrollTo(0, (window.pageYOffset || document.documentElement.scrollTop || document.body.scrollTop || 0) + amount);
+        }
+      } catch (e) {
+        try { window.scrollTo(0, (window.pageYOffset || 0) + amount); } catch (e2) {}
+      }
+    }
+
+    function pageUp() {
+      var amount = getPageAmount();
+      try {
+        if (window.scrollBy) {
+          window.scrollBy(0, -amount);
+        } else {
+          window.scrollTo(0, (window.pageYOffset || document.documentElement.scrollTop || document.body.scrollTop || 0) - amount);
+        }
+      } catch (e) {
+        try { window.scrollTo(0, (window.pageYOffset || 0) - amount); } catch (e2) {}
+      }
+    }
+
+    function getPageAmount() {
+      var h = 400;
+      try {
+        if (window.innerHeight) {
+          h = window.innerHeight;
+        } else if (document.documentElement && document.documentElement.clientHeight) {
+          h = document.documentElement.clientHeight;
+        } else if (document.body && document.body.clientHeight) {
+          h = document.body.clientHeight;
+        }
+      } catch (e) {}
+      var amount = h - 120;
+      if (amount < 200) { amount = 200; }
+      return amount;
+    }
+
+    function showSiteUrl() {
+      var url = '';
+      try {
+        url = window.location.href || '';
+      } catch (e) {}
+      // Strip query/hash for display
+      if (url) {
+        var q = url.indexOf('?');
+        if (q > -1) { url = url.substring(0, q); }
+        var h = url.indexOf('#');
+        if (h > -1) { url = url.substring(0, h); }
+      }
+      if (!url || url === 'about:blank') {
+        url = 'your-site-address-here';
+      }
+      var el = $('site-url');
+      if (el) {
+        el.innerHTML = '';
+        el.appendChild(document.createTextNode(url));
+      }
+      var footer = $('footer-url');
+      if (footer) {
+        footer.innerHTML = '';
+        footer.appendChild(document.createTextNode('Page address: ' + url));
+      }
+    }
+
+    function init() {
+      loadSize();
+      applyTextSize();
+      loadChat();
+      renderMessages();
+      showSiteUrl();
+      setStatus('Ready.', false);
+    }
+
+    // Run init when page loads (old-browser friendly)
+    if (window.addEventListener) {
+      window.addEventListener('load', init, false);
+    } else if (window.attachEvent) {
+      window.attachEvent('onload', init);
+    } else {
+      window.onload = init;
+    }
+  </script>
+</body>
+</html>
