@@ -38,7 +38,7 @@ Upload `index.html` (or the whole folder) and point your e-reader browser to the
 
 ## Notes
 
-- Messages are sent to a free AI API (Pollinations text API) to generate replies.
+- Messages are sent to free, no-key AI APIs to generate replies.
 - The page is not affiliated with or endorsed by Anthropic.
 - Do not enter passwords or private personal information into the chat.
 - AI replies may be wrong; double-check important information.
