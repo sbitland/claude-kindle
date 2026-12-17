@@ -418,6 +418,7 @@
 
     <div class="footer">
       <p><strong>Privacy note:</strong> Messages you send are sent to a free AI service to generate a reply. Do not share passwords or private personal information.</p>
+      <p><strong>Limits:</strong> The free service may allow only about one reply every 45 seconds. If you see a rate-limit message, wait a moment and try again.</p>
       <p><strong>About:</strong> "Claude for Kindle" is a simple, e-reader-friendly chat page. It is not affiliated with, endorsed by, or connected to Anthropic. Powered by a free AI API.</p>
       <p id="footer-url"></p>
     </div>
@@ -451,8 +452,13 @@
     }
 
     function getApiUrl() {
-      // Use the OpenAI-compatible endpoint (more stable than the root endpoint).
+      // OpenAI-compatible endpoint.
       return 'https://text.pollinations.ai/openai';
+    }
+
+    function getFallbackApiUrl() {
+      // Fallback endpoint (some networks/browsers behave differently).
+      return 'https://text.pollinations.ai/v1/chat/completions';
     }
 
     function getSystemPrompt() {
@@ -665,7 +671,8 @@
       }
       return {
         model: 'openai-fast',
-        messages: payloadMessages
+        messages: payloadMessages,
+        stream: false
       };
     }
 
@@ -739,15 +746,19 @@
         return;
       }
 
-      var xhr = null;
-      try {
-        xhr = new XMLHttpRequest();
-      } catch (e1) {
-        try { xhr = new ActiveXObject('MSXML2.XMLHTTP'); } catch (e2) {
-          try { xhr = new ActiveXObject('Microsoft.XMLHTTP'); } catch (e3) { xhr = null; }
+      function createXhr() {
+        var xhr = null;
+        try {
+          xhr = new XMLHttpRequest();
+        } catch (e1) {
+          try { xhr = new ActiveXObject('MSXML2.XMLHTTP'); } catch (e2) {
+            try { xhr = new ActiveXObject('Microsoft.XMLHTTP'); } catch (e3) { xhr = null; }
+          }
         }
+        return xhr;
       }
 
+      var xhr = createXhr();
       if (!xhr) {
         showThinking(false);
         setSendingState(false);
@@ -757,6 +768,7 @@
 
       var done = false;
       var timeoutId = null;
+      var usedFallback = false;
 
       function finishWithError(msg) {
         if (done) { return; }
@@ -765,8 +777,6 @@
         showThinking(false);
         setSendingState(false);
         setStatus(msg, true);
-        // Remove the last user message? No - keep it so they can retry by resending manually.
-        // Add a small assistant note
         messages.push({ role: 'assistant', content: 'Sorry, I could not get a reply. ' + msg + ' Please try again.' });
         renderMessages();
         saveChat();
@@ -793,71 +803,101 @@
         scrollToBottom();
       }
 
-      try {
-        xhr.onreadystatechange = function () {
-          if (!xhr || xhr.readyState !== 4) { return; }
-          var status = 0;
-          try { status = xhr.status; } catch (eStatus) { status = 0; }
-          var responseText = '';
-          try { responseText = xhr.responseText; } catch (eText) { responseText = ''; }
-
-          if (status >= 200 && status < 300) {
-            // Pollinations returns plain text for simple responses, or JSON in some cases.
-            // If it looks like JSON with choices, try to parse it.
-            var trimmed = responseText.replace(/^\s+|\s+$/g, '');
-            if (trimmed.charAt(0) === '{' || trimmed.charAt(0) === '[') {
-              try {
-                var obj = JSON.parse(trimmed);
-                // OpenAI-style response
-                if (obj && obj.choices && obj.choices[0] && obj.choices[0].message && typeof obj.choices[0].message.content === 'string') {
-                  finishWithSuccess(obj.choices[0].message.content);
-                  return;
-                }
-                // Simple {error:...}
-                if (obj && obj.error) {
-                  finishWithError(extractErrorMessage(trimmed, status));
-                  return;
-                }
-                // Plain JSON string/other
-                if (typeof obj === 'string') {
-                  finishWithSuccess(obj);
-                  return;
-                }
-              } catch (eParse) {
-                // Fall through to plain text
-              }
+      function parseReply(responseText, status) {
+        var trimmed = (responseText || '').replace(/^\s+|\s+$/g, '');
+        if (trimmed.charAt(0) === '{' || trimmed.charAt(0) === '[') {
+          try {
+            var obj = JSON.parse(trimmed);
+            if (obj && obj.choices && obj.choices[0] && obj.choices[0].message && typeof obj.choices[0].message.content === 'string') {
+              return { ok: true, text: obj.choices[0].message.content };
             }
-            finishWithSuccess(responseText);
-          } else {
-            // Handle common rate limit/network errors nicely
+            if (obj && obj.error) {
+              return { ok: false, error: extractErrorMessage(trimmed, status) };
+            }
+            if (typeof obj === 'string') {
+              return { ok: true, text: obj };
+            }
+          } catch (eParse) {
+            // fall through
+          }
+        }
+        return { ok: true, text: responseText };
+      }
+
+      function startRequest(url) {
+        xhr = createXhr();
+        if (!xhr) {
+          finishWithError('Sorry, this browser does not support web requests.');
+          return;
+        }
+        done = false;
+        try {
+          xhr.onreadystatechange = function () {
+            if (!xhr || xhr.readyState !== 4) { return; }
+            var status = 0;
+            try { status = xhr.status; } catch (eStatus) { status = 0; }
+            var responseText = '';
+            try { responseText = xhr.responseText; } catch (eText) { responseText = ''; }
+
+            if (status >= 200 && status < 300) {
+              var parsed = parseReply(responseText, status);
+              if (parsed.ok) {
+                finishWithSuccess(parsed.text);
+              } else {
+                finishWithError(parsed.error);
+              }
+              return;
+            }
+
             var errMsg = extractErrorMessage(responseText, status);
+
+            // If the endpoint/model combo fails, try one fallback endpoint once.
+            if (!usedFallback && (status === 400 || status === 404 || status === 405)) {
+              usedFallback = true;
+              try { xhr.abort(); } catch (eAbort1) {}
+              setStatus('Retrying with a fallback connection...', false);
+              startRequest(getFallbackApiUrl());
+              return;
+            }
+
             if (status === 429) {
-              errMsg = 'The free service is busy right now (rate limit). Please wait a moment and try again.';
+              errMsg = 'The free service is busy (rate limit). Please wait about a minute and try again. ' + errMsg;
             } else if (status === 0) {
               errMsg = 'Network error. Please check your connection and try again.';
             }
             finishWithError(errMsg);
+          };
+
+          xhr.open('POST', url, true);
+          try {
+            xhr.setRequestHeader('Content-Type', 'application/json');
+          } catch (eHeader) {}
+
+          timeoutId = setTimeout(function () {
+            if (done) { return; }
+            try { xhr.abort(); } catch (eAbort) {}
+            if (!usedFallback) {
+              usedFallback = true;
+              setStatus('Request was slow. Trying fallback connection...', false);
+              startRequest(getFallbackApiUrl());
+              return;
+            }
+            finishWithError('The request took too long. Please try again.');
+          }, 60000);
+
+          xhr.send(body);
+        } catch (eSend) {
+          if (!usedFallback) {
+            usedFallback = true;
+            setStatus('Retrying with a fallback connection...', false);
+            startRequest(getFallbackApiUrl());
+            return;
           }
-        };
-
-        xhr.open('POST', getApiUrl(), true);
-        try {
-          xhr.setRequestHeader('Content-Type', 'application/json');
-        } catch (eHeader) {
-          // Some very old browsers may throw; continue anyway
+          finishWithError('Could not send the request.');
         }
-
-        // Manual timeout for older browsers
-        timeoutId = setTimeout(function () {
-          if (done) { return; }
-          try { xhr.abort(); } catch (eAbort) {}
-          finishWithError('The request took too long. Please try again.');
-        }, 60000);
-
-        xhr.send(body);
-      } catch (eSend) {
-        finishWithError('Could not send the request.');
       }
+
+      startRequest(getApiUrl());
     }
 
     function pageDown() {
