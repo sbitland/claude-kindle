@@ -451,7 +451,8 @@
     }
 
     function getApiUrl() {
-      return 'https://text.pollinations.ai/';
+      // Use the OpenAI-compatible endpoint (more stable than the root endpoint).
+      return 'https://text.pollinations.ai/openai';
     }
 
     function getSystemPrompt() {
@@ -663,7 +664,7 @@
         }
       }
       return {
-        model: 'openai',
+        model: 'openai-fast',
         messages: payloadMessages
       };
     }
