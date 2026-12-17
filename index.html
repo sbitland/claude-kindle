@@ -3,6 +3,9 @@
 <head>
   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
   <title>Claude for Kindle - Free AI Chat for E-Readers</title>
   <style type="text/css">
     /* Simple, high-contrast styles for e-ink and old browsers */
@@ -454,14 +457,12 @@
       return String(text);
     }
 
-    function getApiUrl() {
-      // OpenAI-compatible endpoint.
-      return 'https://text.pollinations.ai/openai';
-    }
-
-    function getFallbackApiUrl() {
-      // Fallback endpoint (some networks/browsers behave differently).
-      return 'https://text.pollinations.ai/v1/chat/completions';
+    function getRequestAttempts() {
+      // Use the OpenAI-compatible endpoint. This is the most stable free option.
+      // Keep attempts simple to avoid flaky backend model-alias routing.
+      return [
+        { url: 'https://text.pollinations.ai/openai', model: 'openai' }
+      ];
     }
 
     function getSystemPrompt() {
@@ -748,15 +749,7 @@
       scrollToBottom();
 
       var payload = buildPayload();
-      var body = '';
-      try {
-        body = JSON.stringify(payload);
-      } catch (e) {
-        showThinking(false);
-        setSendingState(false);
-        setStatus('Sorry, this browser cannot send messages (JSON not supported).', true);
-        return;
-      }
+      var attempts = getRequestAttempts();
 
       function createXhr() {
         var xhr = null;
@@ -780,7 +773,7 @@
 
       var done = false;
       var timeoutId = null;
-      var usedFallback = false;
+      var attemptIndex = 0;
 
       function finishWithError(msg) {
         if (done) { return; }
@@ -836,7 +829,26 @@
         return { ok: true, text: responseText };
       }
 
-      function startRequest(url) {
+      function startRequest() {
+        if (attemptIndex >= attempts.length) {
+          finishWithError('The free AI service is unavailable right now. Please try again later.');
+          return;
+        }
+
+        var attempt = attempts[attemptIndex];
+        var requestPayload = {
+          model: attempt.model,
+          messages: payload.messages,
+          stream: false
+        };
+        var body = '';
+        try {
+          body = JSON.stringify(requestPayload);
+        } catch (e) {
+          finishWithError('Sorry, this browser cannot send messages (JSON not supported).');
+          return;
+        }
+
         xhr = createXhr();
         if (!xhr) {
           finishWithError('Sorry, this browser does not support web requests.');
@@ -856,6 +868,14 @@
               if (parsed.ok) {
                 finishWithSuccess(parsed.text);
               } else {
+                // If the provider returns a model/alias error, try next combo.
+                var perr = String(parsed.error || '');
+                if (attemptIndex < attempts.length - 1 && (perr.indexOf('Invalid model') > -1 || perr.indexOf('alias') > -1)) {
+                  attemptIndex += 1;
+                  setStatus('Retrying with a compatible model...', false);
+                  startRequest();
+                  return;
+                }
                 finishWithError(parsed.error);
               }
               return;
@@ -863,24 +883,23 @@
 
             var errMsg = extractErrorMessage(responseText, status);
 
-            // If the endpoint/model combo fails, try one fallback endpoint once.
-            if (!usedFallback && (status === 400 || status === 404 || status === 405)) {
-              usedFallback = true;
-              try { xhr.abort(); } catch (eAbort1) {}
-              setStatus('Retrying with a fallback connection...', false);
-              startRequest(getFallbackApiUrl());
+            // Try next endpoint/model combo for common API mismatch errors.
+            if (attemptIndex < attempts.length - 1 && (status === 400 || status === 404 || status === 405)) {
+              attemptIndex += 1;
+              setStatus('Retrying with a compatible connection...', false);
+              startRequest();
               return;
             }
 
             if (status === 429) {
-              errMsg = 'The free service is busy (rate limit). Please wait about a minute and try again. ' + errMsg;
+              errMsg = 'The free service is busy (rate limit). Please wait about 45 seconds and try again. ' + errMsg;
             } else if (status === 0) {
               errMsg = 'Network error. Please check your connection and try again.';
             }
             finishWithError(errMsg);
           };
 
-          xhr.open('POST', url, true);
+          xhr.open('POST', attempt.url, true);
           try {
             xhr.setRequestHeader('Content-Type', 'application/json');
           } catch (eHeader) {}
@@ -888,10 +907,10 @@
           timeoutId = setTimeout(function () {
             if (done) { return; }
             try { xhr.abort(); } catch (eAbort) {}
-            if (!usedFallback) {
-              usedFallback = true;
-              setStatus('Request was slow. Trying fallback connection...', false);
-              startRequest(getFallbackApiUrl());
+            if (attemptIndex < attempts.length - 1) {
+              attemptIndex += 1;
+              setStatus('Request was slow. Trying another connection...', false);
+              startRequest();
               return;
             }
             finishWithError('The request took too long. Please try again.');
@@ -899,17 +918,17 @@
 
           xhr.send(body);
         } catch (eSend) {
-          if (!usedFallback) {
-            usedFallback = true;
-            setStatus('Retrying with a fallback connection...', false);
-            startRequest(getFallbackApiUrl());
+          if (attemptIndex < attempts.length - 1) {
+            attemptIndex += 1;
+            setStatus('Retrying with a compatible connection...', false);
+            startRequest();
             return;
           }
           finishWithError('Could not send the request.');
         }
       }
 
-      startRequest(getApiUrl());
+      startRequest();
     }
 
     function pageDown() {
