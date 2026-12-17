@@ -1,6 +1,6 @@
 # Claude for Kindle
 
-A lightweight, single-file AI chat website designed for e-readers (Kindle, Kobo, Nook, PocketBook, Onyx Boox) and older web browsers.
+A lightweight, single-file AI chat website designed for e-readers (Kindle, Kobo, Nook, PocketBook, Onyx Boox) and older web browsers. You can try it out here: https://sbitland.github.io/claude-kindle/?v=e
 
 ## What it is
 
