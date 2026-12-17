@@ -421,10 +421,10 @@
 
     <div class="footer">
       <p><strong>Privacy note:</strong> Messages you send are sent to a free AI service to generate a reply. Do not share passwords or private personal information.</p>
-      <p><strong>Limits:</strong> The free service may allow only about one reply every 45 seconds. If you see a rate-limit message, wait a moment and try again.</p>
-      <p><strong>About:</strong> "Claude for Kindle" is a simple, e-reader-friendly chat page. It is not affiliated with, endorsed by, or connected to Anthropic. Powered by a free AI API.</p>
+      <p><strong>Limits:</strong> This page uses free services. If one is busy or rate-limited, it will try another. If you still see a limit message, wait a moment and try again.</p>
+      <p><strong>About:</strong> "Claude for Kindle" is a simple, e-reader-friendly chat page. It is not affiliated with, endorsed by, or connected to Anthropic. Powered by free, no-key AI APIs.</p>
       <p id="footer-url"></p>
-      <p class="small">Version: 2026-12-17c (if you still see old errors, reload this page or open with ?v=c)</p>
+      <p class="small">Version: 2026-12-17d (if you see old errors, reload or open with ?v=d)</p>
     </div>
   </div>
 
@@ -439,7 +439,7 @@
     var maxMessagesToSend = 12;
     var maxStoredMessages = 20;
     var lastSendTime = 0;
-    var minSendIntervalMs = 45000; // free API rate limit
+    var minSendIntervalMs = 5000; // gentle local throttle; providers enforce their own limits
 
     function $(id) {
       return document.getElementById(id);
@@ -458,15 +458,18 @@
     }
 
     function getRequestAttempts() {
-      // Use the OpenAI-compatible endpoint. This is the most stable free option.
-      // Keep attempts simple to avoid flaky backend model-alias routing.
+      // Free, no-key, browser-friendly APIs (tried in order).
+      // These accept OpenAI-compatible chat completion requests.
       return [
+        { url: 'https://api.apiaifree.com/v1/chat/completions', model: 'free-ai' },
+        { url: 'https://api.apillmfree.com/v1/chat/completions', model: 'free-ai' },
+        { url: 'https://api.keyapiaifree.com/v1/chat/completions', model: 'free-ai' },
         { url: 'https://text.pollinations.ai/openai', model: 'openai' }
       ];
     }
 
     function getSystemPrompt() {
-      return 'You are a helpful, clear, and friendly assistant. ' +
+      return 'You are a helpful, clear, and friendly assistant named Claude. ' +
         'The user may be reading on an e-reader with a small screen. ' +
         'Give concise, easy-to-read answers. ' +
         'Use short paragraphs. ' +
@@ -733,7 +736,7 @@
       var now = (new Date()).getTime();
       if (lastSendTime && (now - lastSendTime) < minSendIntervalMs) {
         var waitSec = Math.ceil((minSendIntervalMs - (now - lastSendTime)) / 1000);
-        setStatus('Please wait about ' + waitSec + ' seconds before sending another message (free service limit).', true);
+        setStatus('Please wait ' + waitSec + ' seconds before sending another message.', true);
         return;
       }
 
