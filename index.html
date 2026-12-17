@@ -424,7 +424,7 @@
       <p><strong>Limits:</strong> This page uses free services. If one is busy or rate-limited, it will try another. If you still see a limit message, wait a moment and try again.</p>
       <p><strong>About:</strong> "Claude for Kindle" is a simple, e-reader-friendly chat page. It is not affiliated with, endorsed by, or connected to Anthropic. Powered by free, no-key AI APIs.</p>
       <p id="footer-url"></p>
-      <p class="small">Version: 2026-12-17d (if you see old errors, reload or open with ?v=d)</p>
+      <p class="small">Version: 2026-12-17e (if you see old errors, reload or open with ?v=e)</p>
     </div>
   </div>
 
@@ -464,7 +464,7 @@
         { url: 'https://api.apiaifree.com/v1/chat/completions', model: 'free-ai' },
         { url: 'https://api.apillmfree.com/v1/chat/completions', model: 'free-ai' },
         { url: 'https://api.keyapiaifree.com/v1/chat/completions', model: 'free-ai' },
-        { url: 'https://text.pollinations.ai/openai', model: 'openai' }
+        { url: 'https://api.apisfreellm.com/v1/chat/completions', model: 'free-ai' }
       ];
     }
 
@@ -732,7 +732,7 @@
         return;
       }
 
-      // Client-side guard for the free API's per-network rate limit.
+      // Gentle local throttle to avoid hammering free services.
       var now = (new Date()).getTime();
       if (lastSendTime && (now - lastSendTime) < minSendIntervalMs) {
         var waitSec = Math.ceil((minSendIntervalMs - (now - lastSendTime)) / 1000);
